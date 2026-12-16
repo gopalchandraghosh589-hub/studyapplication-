@@ -79,8 +79,11 @@ import com.example.ui.screens.StudioHomeScreen
 import com.example.ui.screens.TimetableScreen
 import com.example.ui.theme.StudyPulseTheme
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
+import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.flow.flowOf
 
 private enum class AppTab(
     val titleRes: Int,
@@ -125,8 +128,17 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun AppContent() {
-    val auth = remember { Firebase.auth }
-    val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
+    val context = LocalContext.current
+    val auth = remember(context) {
+        runCatching {
+            if (FirebaseApp.getApps(context).isEmpty()) {
+                FirebaseApp.initializeApp(context)
+            }
+            if (FirebaseApp.getApps(context).isEmpty()) null else Firebase.auth
+        }.getOrNull()
+    }
+    val authFlow = remember(auth) { auth?.authStateFlow() ?: flowOf<FirebaseUser?>(null) }
+    val currentUser by authFlow.collectAsStateWithLifecycle(initialValue = auth?.currentUser)
     val user = currentUser
     var isGuestMode by rememberSaveable { mutableStateOf(false) }
 

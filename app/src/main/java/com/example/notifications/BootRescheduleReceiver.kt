@@ -16,7 +16,7 @@ import kotlinx.coroutines.tasks.await
 class BootRescheduleReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
-        val uid = Firebase.auth.currentUser?.uid ?: return
+        val uid = runCatching { Firebase.auth.currentUser?.uid }.getOrNull() ?: return
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
