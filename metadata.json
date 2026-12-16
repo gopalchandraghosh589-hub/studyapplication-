@@ -1,0 +1,6 @@
+{
+  "name": "StudyPulse",
+  "description": "AI-powered study companion for concept breakdowns, visual concept maps, smart flashcards, adaptive quizzes, study timetables with scheduled reminders, and progress analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

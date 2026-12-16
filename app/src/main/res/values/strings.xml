@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">StudyPulse</string>
+    <string name="tagline">Concepts, Flashcards, Quizzes &amp; Smart Schedule</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="continue_as_guest">Continue as Guest</string>
+    <string name="guest_mode_hint">Guest mode saves your study progress locally on this device. Sign in anytime to sync.</string>
+    <string name="sign_out">Sign out</string>
+    <string name="nav_home">Studio</string>
+    <string name="nav_concepts">Concepts</string>
+    <string name="nav_practice">Practice</string>
+    <string name="nav_timetable">Timetable</string>
+    <string name="nav_insights">Progress</string>
+    <string name="notification_channel_id">studypulse_schedule</string>
+    <string name="notification_channel_name">Study Timetable Reminders</string>
+    <string name="notification_channel_desc">Scheduled study session alerts from your StudyPulse timetable</string>
+</resources>

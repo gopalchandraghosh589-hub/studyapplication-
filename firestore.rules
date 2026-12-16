@@ -1,0 +1,252 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+             data.dailyGoalMinutes is int && data.dailyGoalMinutes >= 5 && data.dailyGoalMinutes <= 720 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStudyConcept(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 60 &&
+             data.difficulty in ['Beginner', 'Intermediate', 'Advanced'] &&
+             data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 4000 &&
+             data.analogy is string && data.analogy.size() <= 1500 &&
+             data.keyPoints is list && data.keyPoints.size() <= 15 &&
+             (data.keyPoints.size() == 0 || data.keyPoints[0] is string) &&
+             data.pitfalls is list && data.pitfalls.size() <= 10 &&
+             (data.pitfalls.size() == 0 || data.pitfalls[0] is string) &&
+             data.visualNodes is list && data.visualNodes.size() <= 16 &&
+             (data.visualNodes.size() == 0 || data.visualNodes[0] is map) &&
+             data.visualEdges is list && data.visualEdges.size() <= 24 &&
+             (data.visualEdges.size() == 0 || data.visualEdges[0] is map) &&
+             data.masteryPercent is int && data.masteryPercent >= 0 && data.masteryPercent <= 100 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFlashcardDeck(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 60 &&
+             data.description is string && data.description.size() <= 500 &&
+             data.cardCount is int && data.cardCount >= 0 && data.cardCount <= 500 &&
+             data.masteredCount is int && data.masteredCount >= 0 && data.masteredCount <= 500 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFlashcard(data, userId, deckId) {
+      return data.userId is string && data.userId == userId &&
+             data.deckId is string && data.deckId == deckId &&
+             data.front is string && data.front.size() >= 1 && data.front.size() <= 1000 &&
+             data.back is string && data.back.size() >= 1 && data.back.size() <= 2000 &&
+             data.hint is string && data.hint.size() <= 500 &&
+             data.mastered is bool &&
+             data.reviewCount is int && data.reviewCount >= 0 && data.reviewCount <= 10000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidQuizAttempt(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 140 &&
+             data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 60 &&
+             data.difficulty in ['Easy', 'Medium', 'Hard'] &&
+             data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 50 &&
+             data.correctCount is int && data.correctCount >= 0 && data.correctCount <= data.totalQuestions &&
+             data.scorePercent is int && data.scorePercent >= 0 && data.scorePercent <= 100 &&
+             data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 7200 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidTimetableSlot(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 60 &&
+             data.notes is string && data.notes.size() <= 500 &&
+             data.dayOfWeek is int && data.dayOfWeek >= 1 && data.dayOfWeek <= 7 &&
+             data.hour is int && data.hour >= 0 && data.hour <= 23 &&
+             data.minute is int && data.minute >= 0 && data.minute <= 59 &&
+             data.durationMinutes is int && data.durationMinutes >= 5 && data.durationMinutes <= 360 &&
+             data.reminderEnabled is bool &&
+             data.completedToday is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStudySession(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 60 &&
+             data.activityType in ['CONCEPT', 'FLASHCARDS', 'QUIZ', 'TIMETABLE'] &&
+             data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 360 &&
+             data.dateKey is string && data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'dailyGoalMinutes', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'dailyGoalMinutes', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'dailyGoalMinutes', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /concepts/{conceptId} {
+        allow get: if isOwner(userId) && isValidId(conceptId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(conceptId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'subject', 'difficulty', 'summary', 'analogy', 'keyPoints', 'pitfalls', 'visualNodes', 'visualEdges', 'masteryPercent', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'subject', 'difficulty', 'summary', 'analogy', 'keyPoints', 'pitfalls', 'visualNodes', 'visualEdges', 'masteryPercent', 'createdAt', 'updatedAt']) &&
+                         isValidStudyConcept(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(conceptId) &&
+                         isValidStudyConcept(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subject', 'difficulty', 'summary', 'analogy', 'keyPoints', 'pitfalls', 'visualNodes', 'visualEdges', 'masteryPercent', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(conceptId);
+      }
+
+      match /decks/{deckId} {
+        allow get: if isOwner(userId) && isValidId(deckId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(deckId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'subject', 'description', 'cardCount', 'masteredCount', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'subject', 'description', 'cardCount', 'masteredCount', 'createdAt', 'updatedAt']) &&
+                         isValidFlashcardDeck(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(deckId) &&
+                         isValidFlashcardDeck(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subject', 'description', 'cardCount', 'masteredCount', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(deckId);
+
+        match /cards/{cardId} {
+          allow get: if isOwner(userId) && isValidId(deckId) && isValidId(cardId);
+          allow list: if isOwner(userId) && isValidId(deckId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(deckId) &&
+                           isValidId(cardId) &&
+                           incoming().keys().hasAll(['userId', 'deckId', 'front', 'back', 'hint', 'mastered', 'reviewCount', 'createdAt', 'updatedAt']) &&
+                           incoming().keys().hasOnly(['userId', 'deckId', 'front', 'back', 'hint', 'mastered', 'reviewCount', 'createdAt', 'updatedAt']) &&
+                           isValidFlashcard(incoming(), userId, deckId);
+
+          allow update: if isOwner(userId) &&
+                           isValidId(deckId) &&
+                           isValidId(cardId) &&
+                           isValidFlashcard(incoming(), userId, deckId) &&
+                           incoming().userId == existing().userId &&
+                           incoming().deckId == existing().deckId &&
+                           incoming().createdAt == existing().createdAt &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['front', 'back', 'hint', 'mastered', 'reviewCount', 'updatedAt']);
+
+          allow delete: if isOwner(userId) && isValidId(deckId) && isValidId(cardId);
+        }
+      }
+
+      match /quiz_attempts/{attemptId} {
+        allow get: if isOwner(userId) && isValidId(attemptId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(attemptId) &&
+                         incoming().keys().hasAll(['userId', 'topic', 'subject', 'difficulty', 'totalQuestions', 'correctCount', 'scorePercent', 'durationSeconds', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'topic', 'subject', 'difficulty', 'totalQuestions', 'correctCount', 'scorePercent', 'durationSeconds', 'createdAt']) &&
+                         isValidQuizAttempt(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(attemptId);
+      }
+
+      match /timetable_slots/{slotId} {
+        allow get: if isOwner(userId) && isValidId(slotId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(slotId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'subject', 'notes', 'dayOfWeek', 'hour', 'minute', 'durationMinutes', 'reminderEnabled', 'completedToday', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'subject', 'notes', 'dayOfWeek', 'hour', 'minute', 'durationMinutes', 'reminderEnabled', 'completedToday', 'createdAt', 'updatedAt']) &&
+                         isValidTimetableSlot(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(slotId) &&
+                         isValidTimetableSlot(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subject', 'notes', 'dayOfWeek', 'hour', 'minute', 'durationMinutes', 'reminderEnabled', 'completedToday', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(slotId);
+      }
+
+      match /study_sessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         incoming().keys().hasAll(['userId', 'subject', 'activityType', 'durationMinutes', 'dateKey', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'subject', 'activityType', 'durationMinutes', 'dateKey', 'createdAt']) &&
+                         isValidStudySession(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(sessionId);
+      }
+    }
+  }
+}
